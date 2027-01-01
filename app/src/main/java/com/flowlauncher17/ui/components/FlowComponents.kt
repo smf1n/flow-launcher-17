@@ -40,34 +40,38 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.flowlauncher17.data.AppInfo
+import com.flowlauncher17.data.GridConfig
+
+private val CrispMotionSpec = spring<Float>(
+    dampingRatio = 1f,
+    stiffness = Spring.StiffnessMediumHigh
+)
 
 @Composable
 fun SpringAppIcon(
     app: AppInfo,
+    gridConfig: GridConfig,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    showLabel: Boolean = true
+    showLabel: Boolean = gridConfig.showLabels
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.86f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
-        label = "icon_spring"
+        targetValue = if (isPressed) 0.92f else 1f,
+        animationSpec = CrispMotionSpec,
+        label = "icon_crisp_scale"
     )
 
     val bitmap = remember(app.packageName) {
@@ -81,10 +85,15 @@ fun SpringAppIcon(
         bmp.asImageBitmap()
     }
 
+    val shape = RoundedCornerShape(gridConfig.cornerRadiusDp.dp)
+
     Column(
         modifier = modifier
-            .scale(scale)
-            .clip(RoundedCornerShape(20.dp))
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(RoundedCornerShape((gridConfig.cornerRadiusDp + 2).dp))
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -97,8 +106,8 @@ fun SpringAppIcon(
             bitmap = bitmap,
             contentDescription = app.label,
             modifier = Modifier
-                .size(56.dp)
-                .clip(RoundedCornerShape(18.dp))
+                .size(gridConfig.iconSizeDp.dp)
+                .clip(shape)
         )
         if (showLabel) {
             Spacer(modifier = Modifier.height(5.dp))
@@ -124,7 +133,7 @@ fun FluidCloudCapsule(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(if (expanded) 24.dp else 50.dp))
-            .background(Color(0xB312141A))
+            .background(Color(0xCC12141A))
             .border(
                 width = 1.dp,
                 brush = Brush.horizontalGradient(
@@ -139,8 +148,8 @@ fun FluidCloudCapsule(
             .clickable { expanded = !expanded }
             .animateContentSize(
                 animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioLowBouncy,
-                    stiffness = Spring.StiffnessMedium
+                    dampingRatio = 0.88f,
+                    stiffness = Spring.StiffnessMediumHigh
                 )
             )
             .padding(horizontal = 16.dp, vertical = if (expanded) 12.dp else 8.dp)
@@ -194,6 +203,7 @@ fun FluidCloudCapsule(
 @Composable
 fun FloatingDock(
     dockApps: List<AppInfo>,
+    gridConfig: GridConfig,
     onAppClick: (AppInfo) -> Unit,
     onOpenDrawer: () -> Unit,
     onOpenLockTest: () -> Unit,
@@ -204,7 +214,7 @@ fun FloatingDock(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(32.dp))
-            .background(Color(0x8A181B22))
+            .background(Color(0x99181B22))
             .border(
                 width = 1.dp,
                 color = Color.White.copy(alpha = 0.18f),
@@ -217,6 +227,7 @@ fun FloatingDock(
         dockApps.take(3).forEach { app ->
             SpringAppIcon(
                 app = app,
+                gridConfig = gridConfig.copy(iconSizeDp = gridConfig.iconSizeDp.coerceAtMost(52)),
                 onClick = { onAppClick(app) },
                 showLabel = false
             )
