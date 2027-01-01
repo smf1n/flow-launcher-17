@@ -5,15 +5,15 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:allowBackup="true"
-        android:label="Flow Launcher"
+        android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.FlowLauncher">
 
-        <!-- Главный рабочий стол -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -28,7 +28,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Кастомный экран блокировки -->
         <activity
             android:name=".lockscreen.LockScreenActivity"
             android:exported="false"
@@ -38,11 +37,22 @@
             android:excludeFromRecents="true"
             android:screenOrientation="portrait" />
 
-        <!-- Сервис перехвата включения/выключения экрана -->
         <service
             android:name=".lockscreen.LockScreenService"
             android:exported="false"
-            android:foregroundServiceType="specialUse" />
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Custom lock screen overlay trigger" />
+        </service>
 
+        <service
+            android:name=".lockscreen.FlowNotificationListener"
+            android:exported="false"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>
