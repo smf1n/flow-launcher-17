@@ -25,8 +25,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +44,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -170,14 +174,14 @@ fun FluidCloudCapsule(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Fluid Cloud Preview",
+                        text = "Fluid Cloud",
                         color = Color.White,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
                 Text(
-                    text = "Нажми ещё раз, чтобы свернуть капсулу. Дальше сюда подключим медиа и уведомления.",
+                    text = "Нажми ещё раз, чтобы свернуть. Слушатель уведомлений подключён в манифесте.",
                     color = Color.White.copy(alpha = 0.78f),
                     fontSize = 11.sp,
                     lineHeight = 15.sp
@@ -191,24 +195,26 @@ fun FluidCloudCapsule(
 fun FloatingDock(
     dockApps: List<AppInfo>,
     onAppClick: (AppInfo) -> Unit,
-    onOpenLockScreenTest: () -> Unit,
+    onOpenDrawer: () -> Unit,
+    onOpenLockTest: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(32.dp))
-            .background(Color(0x80181B22))
+            .background(Color(0x8A181B22))
             .border(
                 width = 1.dp,
                 color = Color.White.copy(alpha = 0.18f),
                 shape = RoundedCornerShape(32.dp)
             )
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        dockApps.take(4).forEach { app ->
+        dockApps.take(3).forEach { app ->
             SpringAppIcon(
                 app = app,
                 onClick = { onAppClick(app) },
@@ -216,20 +222,31 @@ fun FloatingDock(
             )
         }
 
-        Box(
-            modifier = Modifier
-                .size(46.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.12f))
-                .clickable(onClick = onOpenLockScreenTest),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "LS",
-                color = Color.White,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold
-            )
-        }
+        DockActionButton(icon = Icons.Rounded.Apps, label = "Apps", onClick = onOpenDrawer)
+        DockActionButton(icon = Icons.Rounded.Lock, label = "Lock", onClick = onOpenLockTest)
+        DockActionButton(icon = Icons.Rounded.Settings, label = "Set", onClick = onOpenSettings)
+    }
+}
+
+@Composable
+private fun DockActionButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.12f))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = Color.White,
+            modifier = Modifier.size(22.dp)
+        )
     }
 }
