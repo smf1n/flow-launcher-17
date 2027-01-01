@@ -8,13 +8,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,14 +39,23 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     apps: List<AppInfo>,
+    lockServiceEnabled: Boolean,
+    hasOverlayPermission: Boolean,
     onAppClick: (AppInfo) -> Unit,
-    onOpenLockScreenTest: () -> Unit
+    onOpenLockTest: () -> Unit,
+    onToggleLockService: (Boolean) -> Unit,
+    onRequestOverlay: () -> Unit,
+    onOpenNotificationAccess: () -> Unit,
+    onOpenDefaultHomeSettings: () -> Unit
 ) {
     var clockText by remember { mutableStateOf(formatTime()) }
     var dateText by remember { mutableStateOf(formatDate()) }
+    var showDrawer by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -65,9 +77,7 @@ fun HomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(modifier = Modifier.height(8.dp))
-
             FluidCloudCapsule(statusText = "Flow Launcher 17 · ${apps.size} apps")
-
             Spacer(modifier = Modifier.height(28.dp))
 
             Text(
@@ -93,11 +103,8 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(apps, key = { it.packageName }) { app ->
-                    SpringAppIcon(
-                        app = app,
-                        onClick = { onAppClick(app) }
-                    )
+                items(apps.take(16), key = { it.packageName }) { app ->
+                    SpringAppIcon(app = app, onClick = { onAppClick(app) })
                 }
             }
         }
@@ -105,11 +112,46 @@ fun HomeScreen(
         FloatingDock(
             dockApps = apps,
             onAppClick = onAppClick,
-            onOpenLockScreenTest = onOpenLockScreenTest,
+            onOpenDrawer = { showDrawer = true },
+            onOpenLockTest = onOpenLockTest,
+            onOpenSettings = { showSettings = true },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 14.dp)
         )
+
+        if (showDrawer) {
+            ModalBottomSheet(
+                onDismissRequest = { showDrawer = false },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                containerColor = Color.Transparent
+            ) {
+                AppDrawerSheet(
+                    apps = apps,
+                    onAppClick = {
+                        showDrawer = false
+                        onAppClick(it)
+                    }
+                )
+            }
+        }
+
+        if (showSettings) {
+            ModalBottomSheet(
+                onDismissRequest = { showSettings = false },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                containerColor = Color.Transparent
+            ) {
+                SettingsSheet(
+                    lockServiceEnabled = lockServiceEnabled,
+                    hasOverlayPermission = hasOverlayPermission,
+                    onToggleLockService = onToggleLockService,
+                    onRequestOverlay = onRequestOverlay,
+                    onOpenNotificationAccess = onOpenNotificationAccess,
+                    onOpenDefaultHomeSettings = onOpenDefaultHomeSettings
+                )
+            }
+        }
     }
 }
 
