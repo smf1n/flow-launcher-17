@@ -25,11 +25,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.flowlauncher17.data.AppInfo
+import com.flowlauncher17.data.GridConfig
 import com.flowlauncher17.ui.components.SpringAppIcon
 
 @Composable
 fun AppDrawerSheet(
     apps: List<AppInfo>,
+    gridConfig: GridConfig,
     onAppClick: (AppInfo) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -38,13 +40,14 @@ fun AppDrawerSheet(
         if (query.isBlank()) apps
         else apps.filter { it.label.contains(query, ignoreCase = true) }
     }
+    val drawerAlpha = (gridConfig.drawerOpacityPercent / 100f).coerceIn(0.7f, 1f)
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .fillMaxHeight(0.86f)
+            .fillMaxHeight(0.88f)
             .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-            .background(Color(0xE610131A))
+            .background(Color(0xFF0D1017).copy(alpha = drawerAlpha))
             .border(
                 width = 1.dp,
                 color = Color.White.copy(alpha = 0.14f),
@@ -68,13 +71,13 @@ fun AppDrawerSheet(
         )
 
         LazyVerticalGrid(
-            columns = GridCells.Fixed(4),
+            columns = GridCells.Fixed(gridConfig.columns),
             contentPadding = PaddingValues(bottom = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(gridConfig.verticalSpacingDp.dp)
         ) {
             items(filtered, key = { it.packageName }) { app ->
-                SpringAppIcon(app = app, onClick = { onAppClick(app) })
+                SpringAppIcon(app = app, gridConfig = gridConfig, onClick = { onAppClick(app) })
             }
         }
     }
