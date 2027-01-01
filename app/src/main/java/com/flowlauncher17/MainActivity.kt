@@ -1,16 +1,22 @@
 package com.flowlauncher17
 
+import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.ContextCompat
 import com.flowlauncher17.data.AppInfo
 import com.flowlauncher17.data.AppRepository
 import com.flowlauncher17.lockscreen.LockScreenActivity
@@ -20,6 +26,13 @@ import com.flowlauncher17.ui.HomeScreen
 class MainActivity : ComponentActivity() {
 
     private var appsState by mutableStateOf<List<AppInfo>>(emptyList())
+    private var lockServiceEnabled by mutableStateOf(false)
+    private var hasOverlayPermission by mutableStateOf(false)
+
+    private val notificationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+            startLockService()
+        }
 
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -30,15 +43,33 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        refreshApps()
+        refreshStates()
         registerPackageReceiver()
 
         setContent {
             HomeScreen(
                 apps = appsState,
-                onAppClick = { app -> launchApp(app) },
-                onOpenLockScreenTest = {
+                lockServiceEnabled = lockServiceEnabled,
+                hasOverlayPermission = hasOverlayPermission,
+                onAppClick = ::launchApp,
+                onOpenLockTest = {
                     startActivity(Intent(this, LockScreenActivity::class.java))
+                },
+                onToggleLockService = { enabled ->
+                    if (enabled) requestAndStartLockService() else stopLockService()
+                },
+                onRequestOverlay = {
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:$packageName")
+                    )
+                    startActivity(intent)
+                },
+                onOpenNotificationAccess = {
+                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                },
+                onOpenDefaultHomeSettings = {
+                    startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
                 }
             )
         }
@@ -46,7 +77,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        refreshApps()
+        refreshStates()
     }
 
     override fun onDestroy() {
@@ -54,8 +85,38 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    private fun refreshStates() {
+        appsState = AppRepository.loadApps(this)
+        hasOverlayPermission = Settings.canDrawOverlays(this)
+    }
+
     private fun refreshApps() {
         appsState = AppRepository.loadApps(this)
+    }
+
+    private fun requestAndStartLockService() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                return
+            }
+        }
+        startLockService()
+    }
+
+    private fun startLockService() {
+        val intent = Intent(this, LockScreenService::class.java)
+        ContextCompat.startForegroundService(this, intent)
+        lockServiceEnabled = true
+    }
+
+    private fun stopLockService() {
+        stopService(Intent(this, LockScreenService::class.java))
+        lockServiceEnabled = false
     }
 
     private fun launchApp(app: AppInfo) {
