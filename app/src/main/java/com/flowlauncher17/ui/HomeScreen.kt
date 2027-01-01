@@ -1,5 +1,12 @@
 package com.flowlauncher17.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.flowlauncher17.data.AppInfo
+import com.flowlauncher17.data.GridConfig
 import com.flowlauncher17.ui.components.FloatingDock
 import com.flowlauncher17.ui.components.FluidCloudCapsule
 import com.flowlauncher17.ui.components.SpringAppIcon
@@ -43,8 +51,10 @@ import java.util.Locale
 @Composable
 fun HomeScreen(
     apps: List<AppInfo>,
+    gridConfig: GridConfig,
     lockServiceEnabled: Boolean,
     hasOverlayPermission: Boolean,
+    onGridConfigChange: (GridConfig) -> Unit,
     onAppClick: (AppInfo) -> Unit,
     onOpenLockTest: () -> Unit,
     onToggleLockService: (Boolean) -> Unit,
@@ -95,39 +105,54 @@ fun HomeScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             LazyVerticalGrid(
-                columns = GridCells.Fixed(4),
+                columns = GridCells.Fixed(gridConfig.columns),
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
                 contentPadding = PaddingValues(bottom = 96.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(gridConfig.verticalSpacingDp.dp)
             ) {
-                items(apps.take(16), key = { it.packageName }) { app ->
-                    SpringAppIcon(app = app, onClick = { onAppClick(app) })
+                items(apps.take(gridConfig.homeAppLimit), key = { it.packageName }) { app ->
+                    SpringAppIcon(
+                        app = app,
+                        gridConfig = gridConfig,
+                        onClick = { onAppClick(app) }
+                    )
                 }
             }
         }
 
-        FloatingDock(
-            dockApps = apps,
-            onAppClick = onAppClick,
-            onOpenDrawer = { showDrawer = true },
-            onOpenLockTest = onOpenLockTest,
-            onOpenSettings = { showSettings = true },
+        AnimatedVisibility(
+            visible = !showDrawer && !showSettings,
+            enter = fadeIn(spring(dampingRatio = 1f, stiffness = Spring.StiffnessMediumHigh)) +
+                slideInVertically(spring(dampingRatio = 1f, stiffness = Spring.StiffnessMediumHigh)) { it / 2 },
+            exit = fadeOut(spring(dampingRatio = 1f, stiffness = Spring.StiffnessHigh)) +
+                slideOutVertically(spring(dampingRatio = 1f, stiffness = Spring.StiffnessHigh)) { it / 2 },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 14.dp)
-        )
+        ) {
+            FloatingDock(
+                dockApps = apps,
+                gridConfig = gridConfig,
+                onAppClick = onAppClick,
+                onOpenDrawer = { showDrawer = true },
+                onOpenLockTest = onOpenLockTest,
+                onOpenSettings = { showSettings = true }
+            )
+        }
 
         if (showDrawer) {
             ModalBottomSheet(
                 onDismissRequest = { showDrawer = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = Color.Transparent
+                containerColor = Color.Transparent,
+                scrimColor = Color.Black.copy(alpha = 0.65f)
             ) {
                 AppDrawerSheet(
                     apps = apps,
+                    gridConfig = gridConfig,
                     onAppClick = {
                         showDrawer = false
                         onAppClick(it)
@@ -140,11 +165,14 @@ fun HomeScreen(
             ModalBottomSheet(
                 onDismissRequest = { showSettings = false },
                 sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                containerColor = Color.Transparent
+                containerColor = Color.Transparent,
+                scrimColor = Color.Black.copy(alpha = 0.65f)
             ) {
                 SettingsSheet(
+                    gridConfig = gridConfig,
                     lockServiceEnabled = lockServiceEnabled,
                     hasOverlayPermission = hasOverlayPermission,
+                    onGridConfigChange = onGridConfigChange,
                     onToggleLockService = onToggleLockService,
                     onRequestOverlay = onRequestOverlay,
                     onOpenNotificationAccess = onOpenNotificationAccess,
