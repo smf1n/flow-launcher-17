@@ -125,8 +125,8 @@ fun HomeScreen(
 
         AnimatedVisibility(
             visible = !showDrawer && !showSettings,
-            enter = fadeIn(spring(dampingRatio = 1f, stiffness = Spring.StiffnessMediumHigh)) +
-                slideInVertically(spring(dampingRatio = 1f, stiffness = Spring.StiffnessMediumHigh)) { it / 2 },
+            enter = fadeIn(spring(dampingRatio = 1f, stiffness = Spring.StiffnessMedium)) +
+                slideInVertically(spring(dampingRatio = 1f, stiffness = Spring.StiffnessMedium)) { it / 2 },
             exit = fadeOut(spring(dampingRatio = 1f, stiffness = Spring.StiffnessHigh)) +
                 slideOutVertically(spring(dampingRatio = 1f, stiffness = Spring.StiffnessHigh)) { it / 2 },
             modifier = Modifier
