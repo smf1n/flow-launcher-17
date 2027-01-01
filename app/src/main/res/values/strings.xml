@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Flow Launcher</string>
+    <string name="lock_service_channel">Flow Lock Screen</string>
+    <string name="lock_service_title">Экран блокировки активен</string>
+    <string name="lock_service_desc">Сервис запускает кастомный экран блокировки при включении дисплея</string>
+</resources>
