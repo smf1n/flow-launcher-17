@@ -17,8 +17,7 @@ object AppRepository {
             addCategory(Intent.CATEGORY_LAUNCHER)
         }
 
-        val resolveInfos = pm.queryIntentActivities(intent, 0)
-        return resolveInfos
+        return pm.queryIntentActivities(intent, 0)
             .mapNotNull { info ->
                 val pkg = info.activityInfo?.packageName ?: return@mapNotNull null
                 if (pkg == context.packageName) return@mapNotNull null
