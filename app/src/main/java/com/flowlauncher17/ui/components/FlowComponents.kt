@@ -54,7 +54,7 @@ import com.flowlauncher17.data.GridConfig
 
 private val CrispMotionSpec = spring<Float>(
     dampingRatio = 1f,
-    stiffness = Spring.StiffnessMediumHigh
+    stiffness = Spring.StiffnessMedium
 )
 
 @Composable
@@ -149,7 +149,7 @@ fun FluidCloudCapsule(
             .animateContentSize(
                 animationSpec = spring(
                     dampingRatio = 0.88f,
-                    stiffness = Spring.StiffnessMediumHigh
+                    stiffness = Spring.StiffnessMedium
                 )
             )
             .padding(horizontal = 16.dp, vertical = if (expanded) 12.dp else 8.dp)
